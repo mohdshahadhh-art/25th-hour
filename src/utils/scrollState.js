@@ -1,4 +1,3 @@
-// Shared mutable state read inside R3F useFrame at 60fps without React re-renders.
 export const scrollState = {
   progress: 0, // 0..1 overall page scroll
   velocity: 0, // smoothed scroll velocity
@@ -7,7 +6,8 @@ export const scrollState = {
   dragRotX: 0,
   dragRotY: 0,
   isDragging: false,
-  burstAmount: 0, // 0..1 warm light burst when 25th plate clicks in
+  scrubTime: 0, // manual time offset (radians/seconds) from dragging crown or dial
+  burstAmount: 0, // 0..1 Aurum light burst at 61.8%
 }
 
 export function clamp(val, min, max) {

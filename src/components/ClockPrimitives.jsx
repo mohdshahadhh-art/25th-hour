@@ -79,7 +79,10 @@ export function createRomanDialTexture({
   bgHex = '#EADFC8',
   inkHex = '#1B1410',
   accentHex = '#B08A3E',
+  centerBgHex = null,
+  includeHalf = true,
   include25 = false,
+  signature = 'CHRONOMÈTRE XXV',
 } = {}) {
   const size = 1024
   const canvas = document.createElement('canvas')
@@ -89,13 +92,21 @@ export function createRomanDialTexture({
   const cx = size / 2
   const cy = size / 2
 
-  // Parchment base with subtle radial patina
+  // Base with subtle radial patina
   const grad = ctx.createRadialGradient(cx, cy, size * 0.08, cx, cy, size * 0.5)
   grad.addColorStop(0, bgHex)
   grad.addColorStop(0.78, bgHex)
-  grad.addColorStop(1, '#cbb997')
+  grad.addColorStop(1, centerBgHex ? '#330c0d' : '#cbb997')
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, size, size)
+
+  // Optional inner medallion (e.g., parchment center on 1880 Oxblood clock)
+  if (centerBgHex) {
+    ctx.fillStyle = centerBgHex
+    ctx.beginPath()
+    ctx.arc(cx, cy, size * 0.25, 0, Math.PI * 2)
+    ctx.fill()
+  }
 
   // Subtle vintage speckling
   ctx.fillStyle = 'rgba(27, 20, 16, 0.03)'
@@ -171,6 +182,21 @@ export function createRomanDialTexture({
     ctx.restore()
   })
 
+  if (includeHalf) {
+    // 12½ surrealist marker: two 12.5h cycles = 25 hours
+    const halfAngle = (0.5 / 12) * Math.PI * 2 - Math.PI / 2
+    const hr = size * 0.34
+    const hx = cx + Math.cos(halfAngle) * hr
+    const hy = cy + Math.sin(halfAngle) * hr
+    ctx.save()
+    ctx.translate(hx, hy)
+    ctx.rotate(halfAngle + Math.PI / 2)
+    ctx.fillStyle = '#B08A3E'
+    ctx.font = '700 40px "Bodoni Moda", Georgia, serif'
+    ctx.fillText('½', 0, 0)
+    ctx.restore()
+  }
+
   if (include25) {
     ctx.fillStyle = '#FFD27A'
     ctx.font = '700 44px "Bodoni Moda", Georgia, serif'
@@ -178,10 +204,10 @@ export function createRomanDialTexture({
   }
 
   // Subtle dial signature
-  ctx.fillStyle = inkHex
-  ctx.globalAlpha = 0.65
+  ctx.fillStyle = centerBgHex ? '#1B1410' : inkHex
+  ctx.globalAlpha = 0.72
   ctx.font = '500 20px "JetBrains Mono", monospace'
-  ctx.fillText('CHRONOMÈTRE XXV', cx, cy + size * 0.15)
+  ctx.fillText(signature, cx, cy + size * 0.14)
   ctx.globalAlpha = 1
 
   const texture = new THREE.CanvasTexture(canvas)

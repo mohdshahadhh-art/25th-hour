@@ -1,10 +1,18 @@
-import React, { Component, Suspense, useEffect, useRef, useState } from 'react'
-import { Canvas } from '@react-three/fiber'
+import React, { Component, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { Canvas, useFrame } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
 import { Bloom, EffectComposer } from '@react-three/postprocessing'
 import PocketWatch from './PocketWatch'
+import ExplodedMovement from './ExplodedMovement'
+import CrowdOfClocks from './CrowdOfClocks'
+import SeaWindowScene from './SeaWindowScene'
+import CelestialChoiceClock from './CelestialChoiceClock'
+import SteampunkWeightsClock from './SteampunkWeightsClock'
+import ConstellationFinale from './ConstellationFinale'
 import ClockFallback from './ClockFallback'
-import { scrollState } from '../utils/scrollState'
+import { createSpiralCameraCurves, sampleCameraAlongSpiral } from '../utils/cameraSpiral'
+import { lerp, scrollState } from '../utils/scrollState'
 
 class WebGLErrorBoundary extends Component {
   constructor(props) {
@@ -34,10 +42,38 @@ function checkWebGL() {
   }
 }
 
+function CameraRig({ reducedMotion, maxSpiralT = 0.44 }) {
+  const curves = useMemo(() => createSpiralCameraCurves(), [])
+  const targetPos = useMemo(() => new THREE.Vector3(), [])
+  const targetLook = useMemo(() => new THREE.Vector3(), [])
+  const currentLook = useRef(new THREE.Vector3(0, 0, 0))
+
+  useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.05)
+    const spiralT = scrollState.progress * maxSpiralT
+    sampleCameraAlongSpiral(curves, spiralT, targetPos, targetLook)
+
+    // Subtle cursor parallax on camera
+    const px = reducedMotion ? 0 : scrollState.pointerX * 0.22
+    const py = reducedMotion ? 0 : scrollState.pointerY * 0.14
+    targetPos.x += px
+    targetPos.y += py
+
+    state.camera.position.lerp(targetPos, reducedMotion ? 1 : dt * 5.5)
+    currentLook.current.lerp(targetLook, reducedMotion ? 1 : dt * 5.5)
+    state.camera.lookAt(currentLook.current)
+  })
+
+  return null
+}
+
 export default function SceneCanvas({
   isMobile,
   reducedMotion,
   forceOpen,
+  selectedChoice,
+  onSelectChoice,
+  years,
   onReady,
 }) {
   const [webglSupported] = useState(() => checkWebGL())
@@ -87,7 +123,7 @@ export default function SceneCanvas({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerLeave={handlePointerUp}
-      aria-label="Interactive 3D antique brass pocket watch. Drag to rotate, or drag the crown to scrub time."
+      aria-label="Interactive 3D clockwork world. Drag to rotate, or drag the pocket watch crown to scrub time."
     >
       <WebGLErrorBoundary>
         <Canvas
@@ -100,16 +136,17 @@ export default function SceneCanvas({
           }}
           onCreated={() => onReady?.()}
         >
+          <CameraRig reducedMotion={reducedMotion} maxSpiralT={1.0} />
+
           <ambientLight intensity={0.45} color="#EADFC8" />
           <directionalLight position={[4, 5, 5]} intensity={1.7} color="#fff3db" />
-          <directionalLight position={[-4, -2, 3]} intensity={0.8} color="#7FB3C8" />
-          <pointLight position={[0, -3, 2]} intensity={0.7} color="#5C1A1B" />
+          <directionalLight position={[-4, -2, -6]} intensity={0.85} color="#7FB3C8" />
+          <pointLight position={[-3.4, 2.1, -18]} intensity={2.2} color="#5C1A1B" distance={14} />
 
-          {/* Self-contained studio lightformers for aged brass & steel */}
           <Environment resolution={128}>
             <Lightformer
               form="rect"
-              intensity={2.4}
+              intensity={2.3}
               color="#EADFC8"
               position={[3, 4, 4]}
               scale={[6, 3, 1]}
@@ -134,11 +171,33 @@ export default function SceneCanvas({
           </Environment>
 
           <Suspense fallback={null}>
+            {/* Scene A: The Pocket Watch */}
             <PocketWatch
               isMobile={isMobile}
               reducedMotion={reducedMotion}
               forceOpen={forceOpen}
             />
+            {/* Scene B: Exploded Movement */}
+            <ExplodedMovement isMobile={isMobile} reducedMotion={reducedMotion} />
+            {/* Scene C: Crowd of Clocks + 1880 Oxblood Wall Clock */}
+            <CrowdOfClocks isMobile={isMobile} reducedMotion={reducedMotion} />
+            {/* Scene D: The 25th Hour & Giant Clock Window Over the Sea */}
+            <SeaWindowScene isMobile={isMobile} reducedMotion={reducedMotion} />
+            {/* Scene E: Celestial Choice Clock */}
+            <CelestialChoiceClock
+              isMobile={isMobile}
+              reducedMotion={reducedMotion}
+              selectedChoice={selectedChoice}
+              onSelectChoice={onSelectChoice}
+            />
+            {/* Scene F: Steampunk Gear Clock with Hanging Weights */}
+            <SteampunkWeightsClock
+              isMobile={isMobile}
+              reducedMotion={reducedMotion}
+              years={years}
+            />
+            {/* Scene G: Constellation Finale */}
+            <ConstellationFinale isMobile={isMobile} reducedMotion={reducedMotion} />
           </Suspense>
 
           {!reducedMotion && (

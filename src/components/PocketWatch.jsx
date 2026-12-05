@@ -35,7 +35,11 @@ export default function PocketWatch({
   const crownDragRef = useRef({ active: false, lastY: 0 })
 
   const materials = useMemo(() => createClockMaterials(), [])
-  const dialTexture = useMemo(() => createRomanDialTexture(), [])
+  const dialTexture = useMemo(
+    () => createRomanDialTexture({ includeHalf: true, signature: 'XII ½ · 25H' }),
+    []
+  )
+  const cosmosRef = useRef()
 
   // Extruded toothed gears with golden-ratio stepping
   const geometries = useMemo(() => {
@@ -80,10 +84,14 @@ export default function PocketWatch({
       ? 1
       : smoothstep(0.02, 0.146, p)
 
-    // Root placement: desktop 61.8% / 38.2% split (clock sits on right at +1.25)
-    const targetX = isMobile ? 0 : lerp(1.25, 1.1, openProgress)
-    const targetY = isMobile ? 0.85 : 0.0
-    const targetScale = isMobile ? 0.68 : 1.05
+    // Root placement: desktop 61.8% / 38.2% split (clock sits on right at +1.15)
+    const targetX = isMobile ? 0 : 1.15
+    const targetY = isMobile ? 0.72 : 0.0
+    const targetScale = isMobile ? 0.66 : 1.05
+
+    if (cosmosRef.current && !reducedMotion) {
+      cosmosRef.current.rotation.z = t * 0.08
+    }
 
     if (rootRef.current) {
       rootRef.current.position.x = lerp(rootRef.current.position.x, targetX, dt * 6)
@@ -239,10 +247,25 @@ export default function PocketWatch({
         <mesh position={[0, 0, -0.14]} rotation={[Math.PI / 2, 0, 0]} material={materials.patinaBrass}>
           <cylinderGeometry args={[1.64, 1.56, 0.1, 64]} />
         </mesh>
-        {/* Inner movement plate (dark steel) */}
+        {/* Inner movement plate (dark steel + surreal cosmic depth) */}
         <mesh position={[0, 0, -0.08]} rotation={[Math.PI / 2, 0, 0]} material={materials.darkSteel}>
           <cylinderGeometry args={[1.48, 1.48, 0.04, 64]} />
         </mesh>
+        <group ref={cosmosRef} position={[0, 0, -0.055]}>
+          <mesh>
+            <ringGeometry args={[0.85, 1.42, 48]} />
+            <meshBasicMaterial color="#0F1B33" transparent opacity={0.78} />
+          </mesh>
+          {/* Tiny surrealist orbiting world */}
+          <mesh position={[-1.08, -0.58, 0.04]}>
+            <sphereGeometry args={[0.11, 20, 20]} />
+            <meshStandardMaterial color="#7FB3C8" roughness={0.45} metalness={0.2} />
+          </mesh>
+          <mesh position={[1.15, -0.45, 0.02]}>
+            <sphereGeometry args={[0.075, 16, 16]} />
+            <meshStandardMaterial color="#FFD27A" emissive="#B08A3E" emissiveIntensity={0.4} roughness={0.3} />
+          </mesh>
+        </group>
         {/* Outer stepped brass rim */}
         <mesh material={materials.agedBrass}>
           <torusGeometry args={[1.6, 0.09, 24, 72]} />
